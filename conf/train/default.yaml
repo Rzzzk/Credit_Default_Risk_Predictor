@@ -1,0 +1,34 @@
+# Isotonic calibration fitted on out-of-fold predictions. Tree ensembles on an
+# imbalanced target produce scores that rank well but are not probabilities;
+# the API returns a number a credit officer will read as "chance of default",
+# so it has to be calibrated.
+calibration:
+  enabled: true
+  method: isotonic   # isotonic | sigmoid
+
+# The deployment decision threshold, chosen on OOF predictions rather than
+# defaulted to 0.5. AUC is not a decision rule.
+threshold:
+  strategy: cost      # cost | f1 | fixed
+  # Relative cost of approving a defaulter versus rejecting a good applicant.
+  # A missed default is far more expensive than a lost customer.
+  false_negative_cost: 10.0
+  false_positive_cost: 1.0
+  fixed_value: 0.5
+  # Applicants between the two thresholds go to manual review.
+  review_band: 0.05
+
+# Fold models are averaged at prediction time. Set to false to refit a single
+# model on all rows after CV instead.
+ensemble_folds: true
+
+# Rows sampled and stored as the drift-detection reference set.
+reference_sample_size: 20000
+
+fairness:
+  enabled: true
+  # Credit scoring is regulated: check score parity across protected groups.
+  attributes:
+    - CODE_GENDER
+  age_column: DAYS_BIRTH
+  age_bins: [25, 35, 45, 55, 65]

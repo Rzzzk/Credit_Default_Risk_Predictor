@@ -1,0 +1,21 @@
+# Data and artifacts are mounted at runtime, never baked into images.
+data/
+models/
+mlruns/
+mlflow.db
+reports/
+outputs/
+multirun/
+
+.venv/
+.git/
+.dvc/cache/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+
+notebooks/
+docs/
+tests/
+.github/

@@ -75,8 +75,10 @@ target/
 # Jupyter NB Checkpoints
 .ipynb_checkpoints/
 
-# exclude data from source control by default
-/data/
+# Data is versioned by DVC, not git. DVC writes its own per-directory
+# .gitignore entries and the .dvc pointer files ARE tracked -- so a blanket
+# /data/ rule here would hide them and break `dvc pull`.
+
 
 # Mac OS-specific storage files
 .DS_Store
@@ -99,3 +101,21 @@ multirun/
 models/*.pkl
 models/*.pt
 models/*.onnx
+
+# MLflow local tracking store (runs live in the server or the registry, not git)
+mlruns/
+mlflow.db
+
+# Generated tuned model configs are reproducible from an MLflow run
+conf/model/*_tuned.yaml
+
+# Large generated reports (also logged to MLflow as run artifacts)
+reports/drift_report.html
+reports/predictions.parquet
+
+# Superseded artifacts from the original notebook pipeline. Kept on disk for
+# reference; the DVC pipeline's train_features/test_features replace them.
+data/processed/app_train_processed.parquet
+data/processed/app_test_processed.parquet
+data/processed/app_train_cleaned.parquet
+data/submission/baseline_1_submission.csv

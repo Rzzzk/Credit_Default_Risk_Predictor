@@ -1,0 +1,34 @@
+name: lightgbm
+
+# LightGBM consumes pandas `category` dtype directly, so the preprocessor's
+# categorical columns are passed through untouched.
+categorical_support: native
+
+estimator:
+  _target_: lightgbm.LGBMClassifier
+  objective: binary
+  metric: auc
+  boosting_type: gbdt
+  learning_rate: 0.03
+  num_leaves: 34
+  max_depth: 8
+  min_child_samples: 70
+  subsample: 0.87
+  subsample_freq: 1
+  colsample_bytree: 0.66
+  reg_alpha: 0.04
+  reg_lambda: 0.07
+  # n_estimators is an upper bound; early stopping picks the real value.
+  n_estimators: 3000
+  random_state: ${seed}
+  n_jobs: -1
+  verbose: -1
+
+fit:
+  early_stopping_rounds: 200
+  log_evaluation_period: 200
+
+# `is_unbalance`/`scale_pos_weight` badly miscalibrate the predicted
+# probabilities (the notebook baseline predicted ~0.4 against an 8% base rate).
+# Class weighting is left off and the imbalance is handled by the isotonic
+# calibrator fitted on out-of-fold predictions instead -- see conf/train.

@@ -1,0 +1,16 @@
+{
+  "model": "lightgbm",
+  "oof_auc": 0.7897182010986409,
+  "mean_fold_auc": 0.7897875886554494,
+  "fold_auc_std": 0.003878243921436876,
+  "oof_gini": 0.5794364021972818,
+  "oof_pr_auc": 0.2859634446295732,
+  "oof_ks": 0.43833967164604026,
+  "oof_brier": 0.06565042275232916,
+  "oof_log_loss": 0.23603230674094486,
+  "decline_threshold": 0.09930946756314737,
+  "review_threshold": 0.04930946756314737,
+  "n_features": 669,
+  "promoted": false,
+  "run_id": "5e0dabf8178644c7a27b6e5dd350f4fe"
+}

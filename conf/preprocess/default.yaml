@@ -1,0 +1,10 @@
+# Drop columns with more than this percentage of nulls.
+missing_threshold: 75.0
+
+# Drop a column when its absolute correlation with an earlier kept column
+# exceeds this.
+corr_threshold: 0.95
+
+# Rows sampled when estimating the correlation matrix. The full 307k x ~700
+# matrix is unnecessary for a redundancy filter and much slower.
+corr_sample_size: 50000

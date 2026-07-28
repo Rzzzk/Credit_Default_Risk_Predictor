@@ -1,0 +1,84 @@
+# Full local stack: MLflow tracking server + prediction API, with an on-demand
+# trainer for running pipeline stages inside the same environment.
+#
+#   docker compose up -d --build          # MLflow on :5000, API on :8000
+#   docker compose run --rm trainer       # train inside the stack
+#
+# Artifact paths are recorded absolutely by MLflow, so a model trained on the
+# host will not resolve inside the containers. Either train through the
+# `trainer` service (paths become /app-based and the registry works end to end),
+# or let the API fall back to the mounted models/model_bundle.joblib -- it does
+# that automatically and logs when it happens.
+
+x-mlflow-env: &mlflow-env
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  PROJECT_ROOT: /app
+  HC_CONFIG_DIR: /app/conf
+
+services:
+  mlflow:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.train
+    container_name: hc-mlflow
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////app/mlflow/mlflow.db
+      --default-artifact-root /app/mlruns
+      --host 0.0.0.0 --port 5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-db:/app/mlflow
+      - ./mlruns:/app/mlruns
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: hc-api
+    environment:
+      <<: *mlflow-env
+      # Override in a real deployment. The service warns loudly on the default.
+      HC_API_KEYS: ${HC_API_KEYS:-dev-local-key}
+    ports:
+      - "8000:8000"
+    volumes:
+      # Read-only: the API consumes artifacts, it never writes them.
+      - ./models:/app/models:ro
+      - ./data/features:/app/data/features:ro
+      - ./mlruns:/app/mlruns:ro
+      - ./reports:/app/reports
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    restart: unless-stopped
+
+  trainer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.train
+    container_name: hc-trainer
+    environment:
+      <<: *mlflow-env
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./reports:/app/reports
+      - ./mlruns:/app/mlruns
+      - ./conf:/app/conf
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    # Started on demand via `docker compose run`, not with `up`.
+    profiles: ["tools"]
+
+volumes:
+  mlflow-db:

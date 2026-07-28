@@ -1,0 +1,47 @@
+{
+  "model": "lightgbm",
+  "n_features": 669,
+  "n_categorical": 16,
+  "fold_models": 5,
+  "calibrated": true,
+  "policy": {
+    "decline_threshold": 0.09930946756314737,
+    "review_threshold": 0.04930946756314737,
+    "false_negative_cost": 10.0,
+    "false_positive_cost": 1.0,
+    "expected_cost": 148830.0
+  },
+  "preprocessor": {
+    "n_features": 669,
+    "n_categorical": 16,
+    "n_dropped_missing": 27,
+    "n_dropped_constant": 65,
+    "n_dropped_correlated": 123,
+    "missing_threshold": 75.0,
+    "corr_threshold": 0.95
+  },
+  "training_metrics": {
+    "model": "lightgbm",
+    "oof_auc": 0.7897182010986409,
+    "mean_fold_auc": 0.7897875886554494,
+    "fold_auc_std": 0.003878243921436876,
+    "oof_gini": 0.5794364021972818,
+    "oof_pr_auc": 0.2859634446295732,
+    "oof_ks": 0.43833967164604026,
+    "oof_brier": 0.06565042275232916,
+    "oof_log_loss": 0.23603230674094486,
+    "decline_threshold": 0.09930946756314737,
+    "review_threshold": 0.04930946756314737,
+    "n_features": 669,
+    "promoted": false,
+    "run_id": "5e0dabf8178644c7a27b6e5dd350f4fe"
+  },
+  "lineage": {
+    "oof_auc": 0.7897182010986409,
+    "run_id": "5e0dabf8178644c7a27b6e5dd350f4fe",
+    "model_name": "lightgbm",
+    "git_sha": "39313fe9c11ac67f0ce710c6596cf7431c392a66",
+    "data_md5": "d6db491b0e4f05ec544e7473f3f33edb.dir"
+  },
+  "shap_summary": "/home/rezk/ITI/16_ML/final_project/home_credit/reports/figures/shap_summary.png"
+}

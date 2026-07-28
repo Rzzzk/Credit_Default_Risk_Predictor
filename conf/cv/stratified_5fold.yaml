@@ -1,0 +1,6 @@
+# Stratification preserves the ~8% default rate in every fold.
+# Kept identical to the notebook baseline so OOF AUC stays comparable.
+_target_: sklearn.model_selection.StratifiedKFold
+n_splits: 5
+shuffle: true
+random_state: ${seed}

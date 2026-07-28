@@ -1,0 +1,27 @@
+name: xgboost
+
+# XGBoost handles pandas `category` dtype when enable_categorical=True.
+categorical_support: native
+
+estimator:
+  _target_: xgboost.XGBClassifier
+  objective: binary:logistic
+  eval_metric: auc
+  tree_method: hist
+  enable_categorical: true
+  max_cat_to_onehot: 8
+  learning_rate: 0.03
+  max_depth: 6
+  min_child_weight: 10
+  subsample: 0.85
+  colsample_bytree: 0.65
+  reg_alpha: 0.05
+  reg_lambda: 1.0
+  n_estimators: 3000
+  random_state: ${seed}
+  n_jobs: -1
+  early_stopping_rounds: 200
+
+fit:
+  early_stopping_rounds: null  # configured on the estimator itself
+  log_evaluation_period: 200

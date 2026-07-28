@@ -1,0 +1,18 @@
+# Batch scoring reads an already-featurised frame produced by build_features.
+input_path: ${paths.test_features}
+scored_path: ${paths.submission}/scored.parquet
+submission_path: ${paths.submission}/submission.csv
+
+chunk_size: 50000
+
+# Kaggle scores on rank, so the submission carries the raw model score rather
+# than the calibrated probability (isotonic calibration introduces ties that
+# can cost a little AUC).
+submission_score: raw
+
+drift:
+  enabled: true
+  reference_path: ${paths.reference_sample}
+  report_path: ${paths.reports}/drift_report.html
+  # Fail the batch when this share of features has drifted.
+  fail_on_share: 0.5

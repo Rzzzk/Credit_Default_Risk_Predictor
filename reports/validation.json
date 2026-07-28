@@ -1,0 +1,32 @@
+{
+  "application_train": {
+    "status": "ok",
+    "rows": 307511
+  },
+  "application_test": {
+    "status": "ok",
+    "rows": 48744
+  },
+  "bureau": {
+    "status": "ok",
+    "rows": 1716428
+  },
+  "installments_payments": {
+    "status": "ok",
+    "rows": 13605401
+  },
+  "train_features": {
+    "status": "ok",
+    "rows": 307511,
+    "columns": 886,
+    "fully_null_columns": 0,
+    "issues": []
+  },
+  "test_features": {
+    "status": "ok",
+    "rows": 48744,
+    "columns": 885,
+    "fully_null_columns": 0,
+    "issues": []
+  }
+}

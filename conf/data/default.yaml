@@ -1,0 +1,21 @@
+id_column: SK_ID_CURR
+target_column: TARGET
+
+application_train: application_train
+application_test: application_test
+
+# Historical tables aggregated onto the application rows.
+history_tables:
+  - bureau
+  - bureau_balance
+  - previous_application
+  - POS_CASH_balance
+  - installments_payments
+  - credit_card_balance
+
+# Downcast dtypes on load. Disable only when debugging dtype issues.
+optimise_memory: true
+
+# Read only the first N rows of every raw table. `null` reads everything;
+# the CI smoke test overrides this to a few thousand.
+nrows: null

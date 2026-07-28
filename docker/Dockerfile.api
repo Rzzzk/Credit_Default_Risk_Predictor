@@ -1,0 +1,51 @@
+# Multi-stage build: dependencies resolve from the committed uv.lock, so the
+# image contains exactly the versions the pipeline was tested against.
+FROM python:3.12-slim AS builder
+
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /uvx /bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+
+WORKDIR /app
+
+# Dependency layer first so source edits do not invalidate the install.
+COPY pyproject.toml uv.lock README.md ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-install-project --no-dev --extra serving --extra monitoring
+
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --extra serving --extra monitoring
+
+
+FROM python:3.12-slim AS runtime
+
+# libgomp is the OpenMP runtime LightGBM and XGBoost link against.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Serving as a non-root user.
+RUN useradd --create-home --uid 1000 appuser
+
+WORKDIR /app
+
+COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
+COPY --chown=appuser:appuser src ./src
+COPY --chown=appuser:appuser conf ./conf
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    # Anchors ${project_root:} inside the container regardless of cwd.
+    PROJECT_ROOT=/app \
+    HC_CONFIG_DIR=/app/conf
+
+USER appuser
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD curl -fsS http://localhost:8000/health || exit 1
+
+CMD ["uvicorn", "home_credit.serving.app:app", "--host", "0.0.0.0", "--port", "8000"]

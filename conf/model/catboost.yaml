@@ -1,0 +1,23 @@
+name: catboost
+
+# CatBoost requires categorical columns as strings/ints without NaN, so the
+# trainer passes integer codes and declares them via cat_features.
+categorical_support: codes
+
+estimator:
+  _target_: catboost.CatBoostClassifier
+  loss_function: Logloss
+  eval_metric: AUC
+  learning_rate: 0.03
+  depth: 6
+  l2_leaf_reg: 3.0
+  bootstrap_type: Bernoulli
+  subsample: 0.85
+  iterations: 3000
+  random_seed: ${seed}
+  allow_writing_files: false
+  verbose: false
+
+fit:
+  early_stopping_rounds: 200
+  log_evaluation_period: 200

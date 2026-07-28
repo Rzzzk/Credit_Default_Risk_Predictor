@@ -1,0 +1,310 @@
+schema: '2.0'
+stages:
+  build_features:
+    cmd: python -m home_credit.pipelines.build_features
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: d6db491b0e4f05ec544e7473f3f33edb.dir
+      size: 2684261617
+      nfiles: 11
+    - path: src/home_credit/data/ingest.py
+      hash: md5
+      md5: a64b687afedcc5a9e7c21f1e35d7c0a2
+      size: 3343
+    - path: src/home_credit/features/aggregate.py
+      hash: md5
+      md5: e2b806fbe39d0f08f85c1ff03f6c32ac
+      size: 10732
+    - path: src/home_credit/features/preprocessor.py
+      hash: md5
+      md5: d6e59651ee1e22ce883310b108620bc2
+      size: 10565
+    - path: src/home_credit/pipelines/_common.py
+      hash: md5
+      md5: 59f6dfe028c31a8070e3ba1151a95b12
+      size: 3264
+    - path: src/home_credit/pipelines/build_features.py
+      hash: md5
+      md5: 56d14d096fd4a36ed8e51ff59944a9c9
+      size: 3999
+    params:
+      conf/data/default.yaml:
+        application_test: application_test
+        application_train: application_train
+        history_tables:
+        - bureau
+        - bureau_balance
+        - previous_application
+        - POS_CASH_balance
+        - installments_payments
+        - credit_card_balance
+        id_column: SK_ID_CURR
+        nrows:
+        optimise_memory: true
+        target_column: TARGET
+      conf/features/baseline.yaml:
+        table_specs:
+          bureau:
+            prefix: BURE_
+          previous_application:
+            prefix: PREV_
+          POS_CASH_balance:
+            prefix: POS__
+          credit_card_balance:
+            prefix: CRED_
+          installments_payments:
+            prefix: INSP_
+        use_bureau_balance: true
+        use_installment_domain: true
+      conf/preprocess/default.yaml:
+        corr_sample_size: 50000
+        corr_threshold: 0.95
+        missing_threshold: 75.0
+    outs:
+    - path: data/features/online_features.parquet
+      hash: md5
+      md5: 22fbc7a781a9489698dcf08cb89c0145
+      size: 246141406
+    - path: data/features/reference_sample.parquet
+      hash: md5
+      md5: 93c76e9d8266d921af45ea52369d54f9
+      size: 16160929
+    - path: data/processed/test_features.parquet
+      hash: md5
+      md5: 99dd4a0792f93c03817418c4ffd5510c
+      size: 39512740
+    - path: data/processed/train_features.parquet
+      hash: md5
+      md5: d9ebd7b0e3b156bdc10a944a64adbb7a
+      size: 211915578
+    - path: models/preprocessor.joblib
+      hash: md5
+      md5: 9f90f2e7805fdbbcbccd4f5e5460250a
+      size: 47899
+  validate:
+    cmd: python -m home_credit.pipelines.validate
+    deps:
+    - path: data/processed/test_features.parquet
+      hash: md5
+      md5: 99dd4a0792f93c03817418c4ffd5510c
+      size: 39512740
+    - path: data/processed/train_features.parquet
+      hash: md5
+      md5: d9ebd7b0e3b156bdc10a944a64adbb7a
+      size: 211915578
+    - path: data/raw
+      hash: md5
+      md5: d6db491b0e4f05ec544e7473f3f33edb.dir
+      size: 2684261617
+      nfiles: 11
+    - path: src/home_credit/data/schemas.py
+      hash: md5
+      md5: 7c0dc14fe3d8cb3f84f6bae94f382745
+      size: 4901
+    - path: src/home_credit/pipelines/_common.py
+      hash: md5
+      md5: 59f6dfe028c31a8070e3ba1151a95b12
+      size: 3264
+    - path: src/home_credit/pipelines/validate.py
+      hash: md5
+      md5: 27c9b43ec6aa9d32279f3783a9ceee6e
+      size: 2834
+    outs:
+    - path: reports/validation.json
+      hash: md5
+      md5: 77a677703506c43f47d12d855aa846d4
+      size: 536
+  train:
+    cmd: python -m home_credit.pipelines.train
+    deps:
+    - path: data/processed/train_features.parquet
+      hash: md5
+      md5: d9ebd7b0e3b156bdc10a944a64adbb7a
+      size: 211915578
+    - path: models/preprocessor.joblib
+      hash: md5
+      md5: 9f90f2e7805fdbbcbccd4f5e5460250a
+      size: 47899
+    - path: src/home_credit/models
+      hash: md5
+      md5: fed1abc1d99ed1bee11d5ff6ca59f705.dir
+      size: 57403
+      nfiles: 10
+    - path: src/home_credit/monitoring/fairness.py
+      hash: md5
+      md5: ce843740370bd3424a2d1455f3522d98
+      size: 4628
+    - path: src/home_credit/pipelines/_common.py
+      hash: md5
+      md5: 59f6dfe028c31a8070e3ba1151a95b12
+      size: 3264
+    - path: src/home_credit/pipelines/train.py
+      hash: md5
+      md5: 500f296fae9f9e60f7d67dc8fdd8131d
+      size: 10713
+    - path: src/home_credit/tracking
+      hash: md5
+      md5: 03355e11e1a333f60a0a5e03d11245d5.dir
+      size: 28743
+      nfiles: 6
+    params:
+      conf/cv/stratified_5fold.yaml:
+        _target_: sklearn.model_selection.StratifiedKFold
+        n_splits: 5
+        random_state: ${seed}
+        shuffle: true
+      conf/mlflow/default.yaml:
+        experiment_name: home_credit_default_risk
+        log_artifacts:
+          feature_importance: true
+          roc_curve: true
+          calibration_curve: true
+          shap_summary: true
+          resolved_config: true
+        promotion:
+          enabled: true
+          alias: champion
+          challenger_alias: challenger
+          metric: oof_auc
+          min_improvement: 0.0005
+        register: true
+        registered_model_name: home_credit_default
+        tracking_uri: 
+          ${oc.env:MLFLOW_TRACKING_URI,sqlite:///${paths.root}/mlflow.db}
+      conf/model/lightgbm.yaml:
+        categorical_support: native
+        estimator:
+          _target_: lightgbm.LGBMClassifier
+          objective: binary
+          metric: auc
+          boosting_type: gbdt
+          learning_rate: 0.03
+          num_leaves: 34
+          max_depth: 8
+          min_child_samples: 70
+          subsample: 0.87
+          subsample_freq: 1
+          colsample_bytree: 0.66
+          reg_alpha: 0.04
+          reg_lambda: 0.07
+          n_estimators: 3000
+          random_state: ${seed}
+          n_jobs: -1
+          verbose: -1
+        fit:
+          early_stopping_rounds: 200
+          log_evaluation_period: 200
+        name: lightgbm
+      conf/train/default.yaml:
+        calibration:
+          enabled: true
+          method: isotonic
+        ensemble_folds: true
+        fairness:
+          enabled: true
+          attributes:
+          - CODE_GENDER
+          age_column: DAYS_BIRTH
+          age_bins:
+          - 25
+          - 35
+          - 45
+          - 55
+          - 65
+        reference_sample_size: 20000
+        threshold:
+          strategy: cost
+          false_negative_cost: 10.0
+          false_positive_cost: 1.0
+          fixed_value: 0.5
+          review_band: 0.05
+    outs:
+    - path: models/model_bundle.joblib
+      hash: md5
+      md5: acef73c4e794abbc343a65e57db50f92
+      size: 20684792
+    - path: reports/metrics.json
+      hash: md5
+      md5: e316939ffd48b6330f0e6ed5e97bb63e
+      size: 492
+  evaluate:
+    cmd: python -m home_credit.pipelines.evaluate
+    deps:
+    - path: data/processed/train_features.parquet
+      hash: md5
+      md5: d9ebd7b0e3b156bdc10a944a64adbb7a
+      size: 211915578
+    - path: models/model_bundle.joblib
+      hash: md5
+      md5: acef73c4e794abbc343a65e57db50f92
+      size: 20684792
+    - path: src/home_credit/pipelines/_common.py
+      hash: md5
+      md5: 59f6dfe028c31a8070e3ba1151a95b12
+      size: 3264
+    - path: src/home_credit/pipelines/evaluate.py
+      hash: md5
+      md5: c0e24d2bb84d42badf97d5e8d758d13c
+      size: 3979
+    outs:
+    - path: reports/figures/shap_summary.png
+      hash: md5
+      md5: bfb2abba7e7a10c61d86becdd795224d
+      size: 232058
+    - path: reports/model_report.json
+      hash: md5
+      md5: 16a9656b892b0837e164fc23fbc3c3b8
+      size: 1435
+  batch_predict:
+    cmd: python -m home_credit.pipelines.batch_predict
+    deps:
+    - path: data/features/reference_sample.parquet
+      hash: md5
+      md5: 93c76e9d8266d921af45ea52369d54f9
+      size: 16160929
+    - path: data/processed/test_features.parquet
+      hash: md5
+      md5: 99dd4a0792f93c03817418c4ffd5510c
+      size: 39512740
+    - path: models/model_bundle.joblib
+      hash: md5
+      md5: acef73c4e794abbc343a65e57db50f92
+      size: 20684792
+    - path: src/home_credit/monitoring/drift.py
+      hash: md5
+      md5: 89684ee0005561d51c1f64df728ddcf1
+      size: 5237
+    - path: src/home_credit/pipelines/_common.py
+      hash: md5
+      md5: 59f6dfe028c31a8070e3ba1151a95b12
+      size: 3264
+    - path: src/home_credit/pipelines/batch_predict.py
+      hash: md5
+      md5: 8777e322895be534e36f90f425a33aea
+      size: 6813
+    params:
+      conf/batch/default.yaml:
+        chunk_size: 50000
+        drift:
+          enabled: true
+          reference_path: ${paths.reference_sample}
+          report_path: ${paths.reports}/drift_report.html
+          fail_on_share: 0.5
+        input_path: ${paths.test_features}
+        scored_path: ${paths.submission}/scored.parquet
+        submission_path: ${paths.submission}/submission.csv
+        submission_score: raw
+    outs:
+    - path: data/submission/scored.parquet
+      hash: md5
+      md5: 28882962009a54121b1a817e4fe4d67e
+      size: 834736
+    - path: data/submission/submission.csv
+      hash: md5
+      md5: 31ba6cf633cfa62a30532b7253517b34
+      size: 1327746
+    - path: reports/batch_summary.json
+      hash: md5
+      md5: c2171f93377c6043c391867adae2c948
+      size: 1756

@@ -1,0 +1,70 @@
+{
+  "rows": 48744,
+  "run_id": "e9e596b777c34429b5e005a10dfc240b",
+  "mean_score": 0.07184586615443578,
+  "mean_probability": 0.07374327842565156,
+  "p05_probability": 0.008285672385980348,
+  "p95_probability": 0.24401149792398594,
+  "share_approve": 0.5626538650910882,
+  "share_decline": 0.2774700475956015,
+  "share_review": 0.15987608731331035,
+  "drift": {
+    "columns_checked": 120,
+    "columns_drifted": 1,
+    "drift_share": 0.008333333333333333,
+    "max_psi": 0.7525807069967686,
+    "top_drifted": [
+      {
+        "column": "BURE_AMT_ANNUITY_SUM",
+        "psi": 0.7525807069967686,
+        "drifted": true
+      },
+      {
+        "column": "BURE_AMT_CREDIT_SUM_DEBT_MIN",
+        "psi": 0.23845060859300846,
+        "drifted": false
+      },
+      {
+        "column": "BURE_AMT_ANNUITY_MIN",
+        "psi": 0.09340171742569198,
+        "drifted": false
+      },
+      {
+        "column": "AMT_GOODS_PRICE",
+        "psi": 0.0748795346628674,
+        "drifted": false
+      },
+      {
+        "column": "AMT_CREDIT",
+        "psi": 0.07008759230526991,
+        "drifted": false
+      },
+      {
+        "column": "CRED_AMT_CREDIT_LIMIT_ACTUAL_SUM",
+        "psi": 0.059753047772688264,
+        "drifted": false
+      },
+      {
+        "column": "BURE_AMT_CREDIT_SUM_DEBT_SUM",
+        "psi": 0.04852334410190327,
+        "drifted": false
+      },
+      {
+        "column": "BURE_AMT_CREDIT_SUM_DEBT_MEAN",
+        "psi": 0.04520390868089677,
+        "drifted": false
+      },
+      {
+        "column": "BURE_AMT_ANNUITY_MAX",
+        "psi": 0.037238037628905485,
+        "drifted": false
+      },
+      {
+        "column": "AMT_ANNUITY",
+        "psi": 0.03357874150954418,
+        "drifted": false
+      }
+    ],
+    "enabled": true
+  }
+}

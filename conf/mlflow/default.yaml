@@ -1,0 +1,27 @@
+# A SQLite backend store is required for the Model Registry; a plain file://
+# store cannot register models. Point MLFLOW_TRACKING_URI at the docker-compose
+# server (http://localhost:5000) to use the shared instance instead.
+tracking_uri: ${oc.env:MLFLOW_TRACKING_URI,sqlite:///${paths.root}/mlflow.db}
+
+experiment_name: home_credit_default_risk
+registered_model_name: home_credit_default
+
+# Register the trained model as a new version of `registered_model_name`.
+register: true
+
+promotion:
+  enabled: true
+  # MLflow 3 deprecates model stages in favour of registry aliases.
+  alias: champion
+  challenger_alias: challenger
+  metric: oof_auc
+  # A challenger must beat the incumbent by at least this much to be promoted.
+  # Without this gate nothing stops a worse model reaching production.
+  min_improvement: 0.0005
+
+log_artifacts:
+  feature_importance: true
+  roc_curve: true
+  calibration_curve: true
+  shap_summary: true
+  resolved_config: true

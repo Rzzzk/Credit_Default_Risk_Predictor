@@ -1,0 +1,26 @@
+# Where the API loads its model from. The registry alias means a promotion is
+# picked up by restarting the service, with no image rebuild.
+model_uri: models:/${mlflow.registered_model_name}@${mlflow.promotion.alias}
+
+# Used when the registry is unreachable (e.g. an air-gapped container).
+fallback_model_path: ${paths.models}/pyfunc
+
+feature_store_path: ${paths.online_features}
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  title: Home Credit Default Risk API
+  # Comma-separated keys. ALWAYS override via the HC_API_KEYS env var in any
+  # deployment -- the default exists only so local development works.
+  api_keys: ${oc.env:HC_API_KEYS,dev-local-key}
+  request_timeout_s: 10
+  max_batch_size: 1000
+
+# Predictions are appended here for drift and performance monitoring.
+prediction_log: ${paths.reports}/predictions.parquet
+log_predictions: true
+
+explain:
+  enabled: true
+  top_k: 5

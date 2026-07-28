@@ -1,21 +1,87 @@
 [project]
 name = "home-credit"
 version = "0.1.0"
-description = "Add your description here"
+description = "Production ML pipeline for Home Credit Default Risk: DVC-versioned data, Hydra-configured training, MLflow tracking, online + batch serving."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastparquet>=2026.3.0",
-    "lightgbm>=4.6.0",
-    "matplotlib>=3.10.9",
-    "pandas>=3.0.2",
+    # NOTE: pandas is capped below 3.0 because mlflow>=3 requires pandas<3.
+    # The pipeline code is pandas-2 compatible; do not lift this cap without
+    # re-resolving the whole dependency set.
+    "pandas>=2.2,<3",
+    "numpy>=2.0",
     "pyarrow>=24.0.0",
+    "fastparquet>=2026.3.0",
     "scikit-learn>=1.8.0",
+    "lightgbm>=4.6.0",
+    "xgboost>=3.0",
+    "catboost>=1.2.8",
+    "optuna>=4.0",
+    "matplotlib>=3.10.9",
     "seaborn>=0.13.2",
+    "hydra-core>=1.3.2",
+    "mlflow>=3",
+    "pandera>=0.32",
+    "shap>=0.48",
+    "joblib>=1.4",
 ]
+
+[project.optional-dependencies]
+serving = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "pydantic-settings>=2.7",
+    "prometheus-client>=0.21",
+]
+monitoring = ["evidently>=0.7"]
+
+[project.scripts]
+hc-ingest = "home_credit.pipelines.ingest:main"
+hc-build-features = "home_credit.pipelines.build_features:main"
+hc-validate = "home_credit.pipelines.validate:main"
+hc-train = "home_credit.pipelines.train:main"
+hc-tune = "home_credit.pipelines.tune:main"
+hc-evaluate = "home_credit.pipelines.evaluate:main"
+hc-batch-predict = "home_credit.pipelines.batch_predict:main"
 
 [dependency-groups]
 dev = [
     "jupyterlab>=4.5.6",
     "kagglehub>=1.0.0",
+    "dvc>=3.60",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "httpx>=0.28",
+    "ruff>=0.9",
+    "pre-commit>=4.0",
+    "nbstripout>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/home_credit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PD", "NPY", "RUF"]
+ignore = [
+    "PD901",  # `df` is a fine name for a dataframe in this codebase
+    "B008",   # FastAPI Depends() in defaults is idiomatic
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "slow: tests that run a full pipeline stage (deselect with '-m \"not slow\"')",
 ]

@@ -1,0 +1,20 @@
+# Fold the monthly bureau_balance history into bureau before aggregating.
+# The notebook pipeline claimed to do this but never did, dropping real signal.
+use_bureau_balance: true
+
+# Hand-built repayment-behaviour features from installments_payments.
+use_installment_domain: true
+
+# Per-table aggregation overrides. Anything omitted falls back to
+# numeric_aggs=[min,max,mean,sum], categorical_aggs=[mean,sum].
+table_specs:
+  bureau:
+    prefix: BURE_
+  previous_application:
+    prefix: PREV_
+  POS_CASH_balance:
+    prefix: POS__
+  credit_card_balance:
+    prefix: CRED_
+  installments_payments:
+    prefix: INSP_

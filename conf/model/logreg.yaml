@@ -1,0 +1,24 @@
+name: logreg
+
+# A linear reference point. Categoricals become integer codes and the whole
+# frame is median-imputed and standardised inside the pipeline.
+categorical_support: codes
+
+estimator:
+  _target_: sklearn.pipeline.Pipeline
+  steps:
+    - - imputer
+      - _target_: sklearn.impute.SimpleImputer
+        strategy: median
+    - - scaler
+      - _target_: sklearn.preprocessing.StandardScaler
+    - - clf
+      - _target_: sklearn.linear_model.LogisticRegression
+        max_iter: 2000
+        C: 0.1
+        class_weight: balanced
+        n_jobs: -1
+
+fit:
+  early_stopping_rounds: null
+  log_evaluation_period: null

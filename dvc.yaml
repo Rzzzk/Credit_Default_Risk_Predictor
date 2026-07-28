@@ -1,0 +1,93 @@
+# Pipeline DAG. Each stage is a Hydra entrypoint, and `params` points at the
+# Hydra config files themselves -- so editing conf/preprocess/default.yaml
+# invalidates build_features and everything downstream, and nothing else.
+#
+# Run with `uv run dvc repro` (or `make repro`) from the repo root.
+
+stages:
+  build_features:
+    cmd: python -m home_credit.pipelines.build_features
+    deps:
+      - data/raw
+      - src/home_credit/data/ingest.py
+      - src/home_credit/features/aggregate.py
+      - src/home_credit/features/preprocessor.py
+      - src/home_credit/pipelines/build_features.py
+      - src/home_credit/pipelines/_common.py
+    params:
+      - conf/data/default.yaml:
+      - conf/features/baseline.yaml:
+      - conf/preprocess/default.yaml:
+    outs:
+      - data/processed/train_features.parquet
+      - data/processed/test_features.parquet
+      - data/features/online_features.parquet
+      - data/features/reference_sample.parquet
+      - models/preprocessor.joblib
+
+  validate:
+    cmd: python -m home_credit.pipelines.validate
+    deps:
+      - data/raw
+      - data/processed/train_features.parquet
+      - data/processed/test_features.parquet
+      - src/home_credit/data/schemas.py
+      - src/home_credit/pipelines/validate.py
+      - src/home_credit/pipelines/_common.py
+    outs:
+      - reports/validation.json:
+          cache: false
+
+  train:
+    cmd: python -m home_credit.pipelines.train
+    deps:
+      - data/processed/train_features.parquet
+      - models/preprocessor.joblib
+      - src/home_credit/models
+      - src/home_credit/monitoring/fairness.py
+      - src/home_credit/tracking
+      - src/home_credit/pipelines/train.py
+      - src/home_credit/pipelines/_common.py
+    params:
+      - conf/model/lightgbm.yaml:
+      - conf/cv/stratified_5fold.yaml:
+      - conf/train/default.yaml:
+      - conf/mlflow/default.yaml:
+    outs:
+      - models/model_bundle.joblib
+    metrics:
+      - reports/metrics.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m home_credit.pipelines.evaluate
+    deps:
+      - models/model_bundle.joblib
+      - data/processed/train_features.parquet
+      - src/home_credit/pipelines/evaluate.py
+      - src/home_credit/pipelines/_common.py
+    outs:
+      - reports/model_report.json:
+          cache: false
+      - reports/figures/shap_summary.png:
+          cache: false
+
+  batch_predict:
+    cmd: python -m home_credit.pipelines.batch_predict
+    deps:
+      - models/model_bundle.joblib
+      - data/processed/test_features.parquet
+      - data/features/reference_sample.parquet
+      - src/home_credit/pipelines/batch_predict.py
+      - src/home_credit/monitoring/drift.py
+      - src/home_credit/pipelines/_common.py
+    params:
+      - conf/batch/default.yaml:
+    outs:
+      # Scored output and the submission are regenerable and sizeable, so DVC
+      # caches them rather than git. The small JSON summaries stay in git so
+      # `dvc metrics diff` can compare them across commits.
+      - data/submission/scored.parquet
+      - data/submission/submission.csv
+      - reports/batch_summary.json:
+          cache: false

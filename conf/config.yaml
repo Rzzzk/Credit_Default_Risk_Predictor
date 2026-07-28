@@ -1,0 +1,28 @@
+# Root Hydra config. Every pipeline entrypoint composes from here, so any
+# parameter in the project can be overridden on the command line, e.g.
+#   python -m home_credit.pipelines.train model=xgboost cv.n_splits=3
+defaults:
+  - paths: default
+  - data: default
+  - features: baseline
+  - preprocess: default
+  - model: lightgbm
+  - cv: stratified_5fold
+  - train: default
+  - tune: optuna
+  - mlflow: default
+  - serving: default
+  - batch: default
+  - _self_
+
+seed: 42
+
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  job:
+    # Keep the working directory at the repo root so that the relative paths in
+    # conf/paths and the DVC stage definitions agree.
+    chdir: false

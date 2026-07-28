@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_PYTHON: "3.12"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-extras --frozen
+      - name: Ruff lint
+        run: uv run ruff check src tests
+      - name: Ruff format check
+        run: uv run ruff format --check src tests
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-extras --frozen
+      - name: Unit and API tests
+        # The suite builds its own synthetic data, so CI needs no DVC access.
+        run: uv run pytest --cov=home_credit --cov-report=term-missing
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: .coverage
+          if-no-files-found: ignore
+
+  smoke-pipeline:
+    # Runs every pipeline stage on generated data. The real 2.5 GB dataset is
+    # DVC-tracked and deliberately not pulled in CI.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-extras --frozen
+      - name: Generate a miniature raw dataset
+        run: uv run python scripts/make_sample_data.py --rows 800 --output data/raw
+      - name: build_features
+        run: uv run python -m home_credit.pipelines.build_features preprocess.corr_sample_size=500 train.reference_sample_size=100
+      - name: validate
+        run: uv run python -m home_credit.pipelines.validate
+      - name: train
+        run: |
+          uv run python -m home_credit.pipelines.train \
+            cv.n_splits=2 \
+            model.estimator.n_estimators=50 \
+            model.fit.early_stopping_rounds=10 \
+            mlflow.register=false
+      - name: batch_predict
+        run: uv run python -m home_credit.pipelines.batch_predict batch.drift.enabled=false
+      - name: Check the submission is well formed
+        run: |
+          uv run python - <<'PY'
+          import pandas as pd
+          submission = pd.read_csv("data/submission/submission.csv")
+          assert list(submission.columns) == ["SK_ID_CURR", "TARGET"], submission.columns
+          assert submission["TARGET"].between(0, 1).all()
+          assert submission["SK_ID_CURR"].is_unique
+          print(f"Submission OK: {len(submission)} rows")
+          PY
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.api
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
